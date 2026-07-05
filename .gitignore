@@ -1,0 +1,42 @@
+# Virtual environments
+.venv/
+.venv-1/
+venv/
+env/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# Environment & Secrets
+.env
+
+# Databases
+*.db
+
+# Large data files
+Dataset.csv
+*.csv.zip
+dataset.csv.zip
+
+# Model files (regenerated via train.py)
+models/*.joblib
+models/*.pkl
+model.pkl
+
+# IDE
+.vscode/
+.idea/
+*.code-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Scratch / temp
+scratch_test.py

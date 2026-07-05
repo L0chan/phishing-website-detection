@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard — Create Account</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="auth-page">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="shield-icon">📝</div>
+                <h1>PhishGuard</h1>
+                <p class="tagline">Create Your Security Account</p>
+            </div>
+
+            {% if error %}
+            <div class="alert alert-danger">
+                <span>⚠️ {{ error }}</span>
+            </div>
+            {% endif %}
+            
+            <form method="POST" action="/register" onsubmit="return validateForm()">
+                <div class="input-group">
+                    <input type="text" name="username" id="reg-username" placeholder=" " required autocomplete="off">
+                    <label for="reg-username">Username</label>
+                    <div class="input-icon">👤</div>
+                </div>
+                <div class="input-group">
+                    <input type="password" name="password" id="reg-password" placeholder=" " required oninput="checkStrength(this.value)">
+                    <label for="reg-password">Password</label>
+                    <div class="input-icon">🔒</div>
+                </div>
+                
+                <div class="password-strength-container">
+                    <div class="password-strength-bar" id="strength-bar"></div>
+                </div>
+                
+                <button type="submit" class="btn-primary" id="reg-submit">Create Account</button>
+            </form>
+            
+            <p class="auth-footer">Already have an account? <a href="/login">Sign in</a></p>
+        </div>
+    </div>
+
+    <script>
+        function checkStrength(password) {
+            const bar = document.getElementById('strength-bar');
+            let score = 0;
+            
+            if (password.length >= 4) score += 20;
+            if (password.length >= 8) score += 20;
+            if (/[A-Z]/.test(password)) score += 20;
+            if (/[0-9]/.test(password)) score += 20;
+            if (/[^A-Za-z0-9]/.test(password)) score += 20;
+            
+            bar.style.width = score + '%';
+            
+            if (score <= 40) {
+                bar.style.backgroundColor = '#ef4444'; // Weak (red)
+            } else if (score <= 80) {
+                bar.style.backgroundColor = '#f59e0b'; // Moderate (orange)
+            } else {
+                bar.style.backgroundColor = '#10b981'; // Strong (green)
+            }
+        }
+
+        function validateForm() {
+            const password = document.getElementById('reg-password').value;
+            if (password.length < 4) {
+                alert("Password must be at least 4 characters long.");
+                return false;
+            }
+            return true;
+        }
+    </script>
+</body>
+</html>

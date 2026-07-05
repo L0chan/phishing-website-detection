@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard — Analysis Result</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="result-page">
+        <!-- Conditional color-coded result card -->
+        <div class="result-card {% if result == 'phishing' %}phishing-site{% else %}safe-site{% endif %}">
+            
+            <div class="result-badge-container">
+                {% if result == 'phishing' %}
+                    <span class="result-icon">🚨</span>
+                    <h1 class="verdict-title phishing">Threat Detected!</h1>
+                    <p style="color: var(--color-danger); font-weight: 500; font-size: 15px; margin-bottom: 20px;">
+                        This website exhibits strong characteristics of a phishing attempt.
+                    </p>
+                {% else %}
+                    <span class="result-icon">🛡️</span>
+                    <h1 class="verdict-title safe">Website is Safe</h1>
+                    <p style="color: var(--color-safe); font-weight: 500; font-size: 15px; margin-bottom: 20px;">
+                        No critical malicious indicators were found.
+                    </p>
+                {% endif %}
+            </div>
+
+            <!-- Scanned URL display box -->
+            <div class="url-display" id="scanned-url">
+                <span>Scanned URL: </span><strong>{{ url }}</strong>
+            </div>
+
+            <!-- Circular progress ring -->
+            <div class="confidence-container">
+                <div class="confidence-ring">
+                    <svg width="120" height="120">
+                        <circle class="confidence-ring-bg" cx="60" cy="60" r="52"></circle>
+                        <circle class="confidence-ring-val {% if result == 'phishing' %}phishing{% else %}safe{% endif %}" 
+                                cx="60" cy="60" r="52" 
+                                stroke-dasharray="326.7" 
+                                stroke-dashoffset="326.7"
+                                id="progress-circle">
+                        </circle>
+                    </svg>
+                    <div class="confidence-text"><span id="confidence-percentage">0</span>%</div>
+                </div>
+                <span class="confidence-label">Risk Probability</span>
+            </div>
+
+            <!-- Trigger reasons lists -->
+            {% if reasons %}
+                <h3 class="reasons-title">Heuristic Alert Details</h3>
+                <div class="reasons-list">
+                    {% for reason in reasons %}
+                        <div class="reason-item">{{ reason }}</div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="reasons-list" style="margin-bottom: 30px;">
+                    <div class="reason-item" style="color: var(--color-safe); background: rgba(16, 185, 129, 0.05); border-color: rgba(16, 185, 129, 0.15);">
+                        Passed all structural threat tests.
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Actions block -->
+            <div class="result-actions">
+                <a href="/dashboard" class="btn-back" id="back-to-dashboard">
+                    <span>← Scan Another URL</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const confidenceVal = {{ confidence }};
+        const verdict = "{{ result }}";
+        
+        // Ring dashoffset animation calculation
+        // Radius of circle = 52. Circumference = 2 * PI * r = 326.72
+        document.addEventListener("DOMContentLoaded", () => {
+            const circle = document.getElementById('progress-circle');
+            const percentText = document.getElementById('confidence-percentage');
+            const circumference = 326.7;
+            
+            // Animate number value
+            let currentPercent = 0;
+            const stepTime = 1000 / confidenceVal;
+            
+            const timer = setInterval(() => {
+                currentPercent++;
+                percentText.innerText = currentPercent;
+                
+                // Adjust circular ring fill progress
+                const offset = circumference - (currentPercent / 100) * circumference;
+                circle.style.strokeDashoffset = offset;
+                
+                if (currentPercent >= confidenceVal) {
+                    clearInterval(timer);
+                }
+            }, stepTime);
+
+            // Voice announcement synthesis on load
+            announceVerdict();
+        });
+
+        function announceVerdict() {
+            if ('speechSynthesis' in window) {
+                let speechMessage = "";
+                if (verdict === "phishing") {
+                    speechMessage = "Warning! This website is flagged as a phishing threat with " + confidenceVal + " percent confidence. Do not enter any credentials.";
+                } else {
+                    speechMessage = "This website appears safe. However, always exercise caution online.";
+                }
+                
+                const utterance = new SpeechSynthesisUtterance(speechMessage);
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+    </script>
+</body>
+</html>

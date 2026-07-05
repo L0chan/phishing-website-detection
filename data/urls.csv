@@ -1,0 +1,7 @@
+url,label
+http://www.google.com,0
+https://github.com,0
+http://192.168.0.1/login,1
+http://bit.ly/2FakeLink,1
+http://secure-paypal.example.com/login,1
+https://facebook.com,0

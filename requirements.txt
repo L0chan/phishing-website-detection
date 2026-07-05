@@ -1,0 +1,19 @@
+# Core
+flask
+python-dotenv
+
+# ML / Data
+pandas
+numpy
+scikit-learn
+joblib
+
+# Feature Extraction
+requests
+tldextract
+
+# Security
+werkzeug
+
+# AI Chatbot (optional — app works without it)
+openai

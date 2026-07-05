@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard — Secure Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="auth-page">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="shield-icon">🛡️</div>
+                <h1>PhishGuard</h1>
+                <p class="tagline">AI-Powered Phishing Website Detection</p>
+            </div>
+            
+            {% with messages = get_flashed_messages(category_filter=["success"]) %}
+                {% if messages %}
+                    {% for msg in messages %}
+                        <div class="alert alert-success">
+                            <span>✅ {{ msg }}</span>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% if error %}
+            <div class="alert alert-danger">
+                <span>⚠️ {{ error }}</span>
+            </div>
+            {% endif %}
+            
+            <form method="POST" action="/login">
+                <div class="input-group">
+                    <input type="text" name="username" id="login-username" placeholder=" " required autocomplete="off">
+                    <label for="login-username">Username</label>
+                    <div class="input-icon">👤</div>
+                </div>
+                <div class="input-group">
+                    <input type="password" name="password" id="login-password" placeholder=" " required>
+                    <label for="login-password">Password</label>
+                    <div class="input-icon">🔒</div>
+                </div>
+                <button type="submit" class="btn-primary" id="login-submit">Sign In</button>
+            </form>
+            
+            <p class="auth-footer">New here? <a href="/register">Create an account</a></p>
+        </div>
+    </div>
+</body>
+</html>

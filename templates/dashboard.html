@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard — Security Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Chart.js for beautiful dashboard statistics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* SCANNING LOADING SPINNER OVERLAY */
+        #scanning-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(6, 6, 12, 0.85);
+            backdrop-filter: blur(8px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 9999;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .spinner {
+            width: 70px;
+            height: 70px;
+            border: 6px solid rgba(0, 212, 255, 0.1);
+            border-top-color: var(--color-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            box-shadow: 0 0 20px var(--color-primary-glow);
+            margin-bottom: 20px;
+        }
+
+        .scanning-text {
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            background: linear-gradient(135deg, #fff, var(--color-primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loading spinner overlay -->
+    <div id="scanning-overlay">
+        <div class="spinner"></div>
+        <div class="scanning-text">ANALYZING URL THREAT STATUS...</div>
+    </div>
+
+    <div class="dashboard-container">
+        <!-- NAVBAR -->
+        <nav class="navbar">
+            <a href="/dashboard" class="nav-brand">
+                <span>🛡️ PhishGuard</span>
+            </a>
+            <div class="nav-user">
+                <span class="nav-welcome">Operator: <strong>{{ user }}</strong></span>
+                <a href="/logout" class="btn-logout">Logout</a>
+            </div>
+        </nav>
+
+        <!-- STATS GRID -->
+        <div class="stats-grid">
+            <div class="stat-card total">
+                <div class="stat-info">
+                    <span class="stat-label">Total Scans</span>
+                    <span class="stat-value count-up" data-target="{{ total_scans }}">0</span>
+                </div>
+                <div class="stat-icon">📊</div>
+            </div>
+            <div class="stat-card safe">
+                <div class="stat-info">
+                    <span class="stat-label">Legitimate Sites</span>
+                    <span class="stat-value count-up" data-target="{{ safe_count }}">0</span>
+                </div>
+                <div class="stat-icon" style="color: var(--color-safe);">✅</div>
+            </div>
+            <div class="stat-card threats">
+                <div class="stat-info">
+                    <span class="stat-label">Threats Detected</span>
+                    <span class="stat-value count-up" data-target="{{ phishing_count }}">0</span>
+                </div>
+                <div class="stat-icon" style="color: var(--color-danger);">⚠️</div>
+            </div>
+        </div>
+
+        <!-- MAIN DASHBOARD CONTENT -->
+        <div class="dashboard-grid">
+            
+            <!-- LEFT COLUMN: SCANNER & HISTORY -->
+            <div>
+                <!-- SCANNER CARD -->
+                <div class="card scanner-card">
+                    <h2 class="card-title">🔍 Real-Time Threat Analysis</h2>
+                    <form class="scan-form" action="/check" method="POST" onsubmit="showScanning()">
+                        <div class="scan-input-wrapper">
+                            <input type="text" name="url" id="scan-url" placeholder="Enter URL to scan (e.g., trustbank-login.com or google.com)" required autocomplete="off">
+                            <span class="scan-icon">🔗</span>
+                        </div>
+                        <button type="submit" class="btn-scan" id="scan-submit">
+                            <span>Scan Threat</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- HISTORY CARD -->
+                <div class="card">
+                    <div class="card-title">
+                        <h2>📜 Recent Scan Log</h2>
+                        {% if history %}
+                        <a href="/delete_all" class="btn-clear-all" onclick="return confirm('Clear entire log history?')">Clear All Log</a>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="table-wrapper">
+                        {% if history %}
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>URL</th>
+                                    <th>Status</th>
+                                    <th>Confidence</th>
+                                    <th>Timestamp</th>
+                                    <th style="text-align: center;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in history %}
+                                <tr>
+                                    <td class="td-url" title="{{ row[1] }}">
+                                        <a href="{{ row[1] }}" target="_blank" rel="noopener noreferrer">{{ row[1] }}</a>
+                                    </td>
+                                    <td>
+                                        {% if row[2] == 'phishing' %}
+                                        <span class="badge phishing">⚠️ Threat</span>
+                                        {% else %}
+                                        <span class="badge safe">✅ Safe</span>
+                                        {% endif %}
+                                    </td>
+                                    <td><strong>{{ row[3] }}%</strong></td>
+                                    <td style="color: var(--color-text-muted); font-size: 13px;">{{ row[4] }}</td>
+                                    <td style="text-align: center;">
+                                        <a href="/delete/{{ row[0] }}" class="delete-link" title="Delete scan record">🗑️</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        {% else %}
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📡</div>
+                            <p>No websites scanned yet. Enter a URL above to verify security status.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: RATIO CHART -->
+            <div>
+                <div class="card" style="height: 100%;">
+                    <h2 class="card-title">📊 Threat Ratio distribution</h2>
+                    <div class="chart-container">
+                        {% if total_scans > 0 %}
+                        <canvas id="ratioChart"></canvas>
+                        {% else %}
+                        <div class="empty-state" style="padding-top: 60px;">
+                            <p>Charts will populate as data is scanned.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- AI CHATBOT SYSTEM -->
+    <div class="chat-toggle" id="chat-toggle-btn" onclick="toggleChatPanel()">🤖</div>
+    
+    <div class="chat-panel" id="chat-panel">
+        <div class="chat-header">
+            <span class="chat-title">🤖 Security Assistant</span>
+            <button class="chat-close" onclick="toggleChatPanel()">×</button>
+        </div>
+        <div class="chat-messages" id="chat-messages">
+            <div class="chat-bubble ai">
+                Hello Operator. I am your PhishGuard security agent. Ask me anything about phishing, malware, or safe browsing guidelines.
+            </div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" id="chat-input" placeholder="Ask assistant..." onkeydown="if(event.key === 'Enter') sendChatMessage()">
+            <button class="btn-chat-action" onclick="startSpeechRecognition()" title="Voice input">🎤</button>
+            <button class="btn-chat-action send" onclick="sendChatMessage()">➔</button>
+        </div>
+    </div>
+
+    <script>
+        // SPINNER ON SCAN
+        function showScanning() {
+            document.getElementById('scanning-overlay').style.display = 'flex';
+        }
+
+        // STATS ANIMATION
+        document.addEventListener("DOMContentLoaded", () => {
+            const counters = document.querySelectorAll('.count-up');
+            counters.forEach(counter => {
+                const target = parseInt(counter.getAttribute('data-target'), 10);
+                if (target === 0) return;
+                
+                let count = 0;
+                const speed = 2000 / target; // complete in 2s
+                
+                const updateCount = () => {
+                    count += Math.ceil(target / 40);
+                    if (count >= target) {
+                        counter.innerText = target;
+                    } else {
+                        counter.innerText = count;
+                        setTimeout(updateCount, 40);
+                    }
+                };
+                updateCount();
+            });
+        });
+
+        // CHART.JS INITIALIZATION
+        {% if total_scans > 0 %}
+        const ctx = document.getElementById('ratioChart').getContext('2d');
+        const ratioChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Legitimate', 'Threats'],
+                datasets: [{
+                    data: [{{ safe_count }}, {{ phishing_count }}],
+                    backgroundColor: ['#10b981', '#ef4444'],
+                    borderColor: ['rgba(16, 185, 129, 0.2)', 'rgba(239, 68, 68, 0.2)'],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#94a3b8',
+                            font: {
+                                family: 'Inter',
+                                size: 12
+                            }
+                        }
+                    }
+                },
+                cutout: '70%'
+            }
+        });
+        {% endif %}
+
+        // CHAT PANEL LOGIC
+        function toggleChatPanel() {
+            const panel = document.getElementById('chat-panel');
+            panel.style.display = panel.style.display === 'flex' ? 'none' : 'flex';
+            if (panel.style.display === 'flex') {
+                document.getElementById('chat-input').focus();
+            }
+        }
+
+        function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            if (!message) return;
+
+            // Add user bubble
+            appendChatBubble(message, 'user');
+            input.value = '';
+
+            fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: message })
+            })
+            .then(res => res.json())
+            .then(data => {
+                appendChatBubble(data.reply, 'ai');
+                speakAnswer(data.reply);
+            })
+            .catch(err => {
+                appendChatBubble("Could not establish connection to agent. Try again.", 'ai');
+            });
+        }
+
+        function appendChatBubble(text, sender) {
+            const chatBox = document.getElementById('chat-messages');
+            const bubble = document.createElement('div');
+            bubble.className = `chat-bubble ${sender}`;
+            bubble.innerText = text;
+            chatBox.appendChild(bubble);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // SPEECH SYNTHESIS SPEAK
+        function speakAnswer(text) {
+            if ('speechSynthesis' in window) {
+                // Cancel ongoing speak before starting a new one
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 1.05;
+                utterance.pitch = 1.0;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // SPEECH RECOGNITION (VOICE INPUT)
+        function startSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                alert("Speech recognition is not supported in this browser. Please use Chrome/Edge.");
+                return;
+            }
+
+            const recognizer = new SpeechRecognition();
+            recognizer.lang = 'en-US';
+            recognizer.interimResults = false;
+            recognizer.maxAlternatives = 1;
+
+            const chatInput = document.getElementById('chat-input');
+            chatInput.placeholder = "Listening...";
+
+            recognizer.onresult = (event) => {
+                const speechResult = event.results[0][0].transcript;
+                chatInput.value = speechResult;
+                chatInput.placeholder = "Ask assistant...";
+                sendChatMessage();
+            };
+
+            recognizer.onerror = (event) => {
+                chatInput.placeholder = "Ask assistant...";
+                alert("Speech recognition error: " + event.error);
+            };
+
+            recognizer.start();
+        }
+    </script>
+</body>
+</html>
